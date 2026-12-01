@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-import requests
 import argparse
-from termcolor import colored
+import json
+import re
 from collections import defaultdict
 from datetime import datetime
 from pathlib import Path
+
+import requests
 from bs4 import BeautifulSoup
-import json
-import re
+from termcolor import colored
 
 BASE_URL = "https://api.msrc.microsoft.com/cvrf/v3.0/"
 HEADERS = {"Accept": "application/json"}
@@ -26,7 +27,7 @@ def load_json_data(file_path: Path) -> dict:
         print(f"File not found: {file_path} - {e}")
     except json.JSONDecodeError as e:
         print(f"Error decoding JSON from {file_path} - {e}")
-    except Exception as e:
+    except OSError as e:
         print(f"Unexpected error reading {file_path}: {e}")
     return {}
 
@@ -88,9 +89,10 @@ def extract_severity_and_exploitation(vuln: dict) -> (str, str):
         description = threat.get("Description", {}).get("Value", "")
         if "Exploited:Yes" in description:
             exploited_status = "Exploited"
-        elif "Exploited:No" in description or "Not Exploitable" in description:
-            if exploited_status != "Exploited":
-                exploited_status = "Not Exploitable"
+        elif (
+            "Exploited:No" in description or "Not Exploitable" in description
+        ) and exploited_status != "Exploited":
+            exploited_status = "Not Exploitable"
         if severity == "Unknown":
             match = re.search(r"Severity:\s*([^\s]+)", description)
             if match:
@@ -128,7 +130,7 @@ def display_cve_details(cve_id: str):
                 cvss_sets = vuln.get("CVSSScoreSets", [{}])[0]
                 print(f"{'CVSS:':<20} {cvss_sets.get('BaseScore', 'N/A')}")
                 print(f"{'Vector:':<20} {cvss_sets.get('Vector', 'N/A')}")
-                severity, exploited_status = extract_severity_and_exploitation(
+                _severity, exploited_status = extract_severity_and_exploitation(
                     vuln)
                 exploited_color = "red" if exploited_status == "Exploited" else "green"
                 print(

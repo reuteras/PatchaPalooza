@@ -30,6 +30,12 @@ updates:
     cooldown:
       default-days: 7
     groups:
+      # Dev dependencies (ruff) are auto-merged; runtime deps need review.
+      package-dev-deps:
+        dependency-type: "development"
+        patterns:
+          - "*"
       package-deps:
+        dependency-type: "production"
         patterns:
           - "*"
